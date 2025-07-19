@@ -1,103 +1,121 @@
+'use client'
 import Image from "next/image";
+import { useRef, useState } from "react";
+
+type Scene = {
+  scene: string;
+  time: string;
+  theme: string;
+  visual: string;
+  narration: string;
+};
+
+type Story = {
+  scenes: Scene[];
+};
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [sceneImages, setSceneImages] = useState<string[][]>([]);
+  const [story, setStory] = useState<Story>({ scenes: [] });
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+  // 各sceneのvisualごとに画像生成
+  const handleSceneImages = async () => {
+    const text = textareaRef.current?.value || '';
+    const parseRes = await fetch('/api/parse', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+    const parseResponse = await parseRes.json();
+    setStory(parseResponse.json);
+
+    if (!parseResponse.json.scenes || parseResponse.json.scenes.length === 0) {
+      setSceneImages([]);
+      return;
+    }
+
+    // visualごとに画像生成APIを並列呼び出し
+    const promises = parseResponse.json.scenes.map(async (scene: Scene) => {
+      const res = await fetch('/api/createStoryBoard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: scene.visual }),
+      });
+      const response = await res.json();
+      if (Array.isArray(response.result.outputs)) {
+        // 全ての画像URLを配列で返す
+        return response.result.outputs
+          .map((output: any) => output.image?.url)
+          .filter((url: string | undefined) => !!url);
+      }
+      return [];
+    });
+    const results = await Promise.all(promises); // resultsは string[][] 型
+    setSceneImages(results);
+  };
+
+  return (
+    <main className="min-h-screen p-8 pb-20 gap-4 sm:p-20 font-[family-name:var(--font-geist-sans)] flex flex-col">
+      <Image
+        className="dark:invert"
+        src="/next.svg"
+        alt="Next.js logo"
+        width={180}
+        height={38}
+        priority
+      />
+      <div>
+        ここにストーリーをペーストしてください；
+      </div>
+      <textarea
+        ref={textareaRef}
+        className="mt-2 w-full h-120 p-2 border rounded resize-none"
+        placeholder="ここにテキストを入力してください"
+      />
+      <div className="flex gap-4 items-center flex-col sm:flex-row">
+        <button
+          type="button"
+          className="rounded-full border border-solid border-blue-500 transition-colors flex items-center justify-center bg-blue-500 text-white gap-2 hover:bg-blue-700 font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
+          onClick={handleSceneImages}
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          ストーリーボードを作成
+        </button>
+      </div>
+      {/* 2カラム表示 */}
+      <div className="mt-8 flex flex-col gap-4">
+        {story.scenes.map((scene, idx) => (
+          <div key={idx} className="grid grid-cols-2 gap-4 items-start">
+            {/* 左: 画像（複数対応） */}
+            <div className="flex flex-wrap gap-2">
+              {sceneImages[idx] && sceneImages[idx].length > 0 ? (
+                sceneImages[idx].map((url: string, imgIdx: number) => (
+                  <img
+                    key={imgIdx}
+                    src={url}
+                    alt={`Scene ${idx + 1} Image ${imgIdx + 1}`}
+                    style={{ width: "30%" }}
+                    className="h-auto border rounded"
+                  />
+                ))
+              ) : (
+                <div className="w-full h-32 border rounded flex items-center justify-center text-gray-400">
+                  画像なし
+                </div>
+              )}
+            </div>
+            {/* 右: シーン情報 */}
+            <div className="border p-4 rounded">
+              <h3 className="font-bold mb-2">{scene.scene}</h3>
+              <p>時間: {scene.time}</p>
+              <p>テーマ: {scene.theme}</p>
+              <p>映像: {scene.visual}</p>
+              <p>ナレーション: {scene.narration}</p>
+            </div>
+          </div>
+        ))}
+        {story.scenes.length === 0 && <div></div>}
+      </div>
+      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center"></footer>
+    </main>
   );
 }
