@@ -18,6 +18,8 @@ export default function Home() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [sceneImages, setSceneImages] = useState<string[][]>([]);
   const [story, setStory] = useState<Story>({ scenes: [] });
+  // 選択された画像インデックスをsceneごとに管理
+  const [selectedImages, setSelectedImages] = useState<number[]>([]);
 
   // 各sceneのvisualごとに画像生成
   const handleSceneImages = async () => {
@@ -54,8 +56,15 @@ export default function Home() {
     setSceneImages(results);
   };
 
+  // ラジオボタン変更時の処理
+  const handleSelectImage = (sceneIdx: number, imgIdx: number) => {
+    const newSelected = [...selectedImages];
+    newSelected[sceneIdx] = imgIdx;
+    setSelectedImages(newSelected);
+  };
+
   return (
-    <main className="min-h-screen p-8 pb-20 gap-4 sm:p-20 font-[family-name:var(--font-geist-sans)] flex flex-col">
+    <main className="min-h-screen p-8 pb-20 gap-4 sm:p-20 flex flex-col">
       <Image
         className="dark:invert"
         src="/next.svg"
@@ -84,27 +93,35 @@ export default function Home() {
       {/* 2カラム表示 */}
       <div className="mt-8 flex flex-col gap-4">
         {story.scenes.map((scene, idx) => (
-          <div key={idx} className="grid grid-cols-2 gap-4 items-start">
+          <div key={idx} className="grid grid-cols-2 gap-4 items-stretch">
             {/* 左: 画像（複数対応） */}
-            <div className="flex flex-wrap gap-2">
+            <div className="p-4 rounded flex flex-row flex-nowrap gap-2 w-full overflow-x-auto items-center h-full min-h-[170px]">
               {sceneImages[idx] && sceneImages[idx].length > 0 ? (
                 sceneImages[idx].map((url: string, imgIdx: number) => (
-                  <img
-                    key={imgIdx}
-                    src={url}
-                    alt={`Scene ${idx + 1} Image ${imgIdx + 1}`}
-                    style={{ width: "30%" }}
-                    className="h-auto border rounded"
-                  />
+                  <div key={imgIdx} className="relative">
+                    <img
+                      src={url}
+                      alt={`Scene ${idx + 1} Image ${imgIdx + 1}`}
+                      className="w-64 h-auto border rounded"
+                    />
+                    <input
+                      type="checkbox"
+                      name={`scene-image-${idx}`}
+                      checked={selectedImages[idx] === imgIdx}
+                      onChange={() => handleSelectImage(idx, imgIdx)}
+                      className="absolute top-2 right-2 w-5 h-5 accent-blue-500 bg-white bg-opacity-80 rounded"
+                      style={{ zIndex: 10 }}
+                    />
+                  </div>
                 ))
               ) : (
-                <div className="w-full h-32 border rounded flex items-center justify-center text-gray-400">
+                <div className="w-full h-32 rounded flex items-center justify-center text-gray-400">
                   画像なし
                 </div>
               )}
             </div>
             {/* 右: シーン情報 */}
-            <div className="border p-4 rounded">
+            <div className="border p-4 rounded flex flex-col justify-center h-full min-h-[170px]">
               <h3 className="font-bold mb-2">{scene.scene}</h3>
               <p>時間: {scene.time}</p>
               <p>テーマ: {scene.theme}</p>
