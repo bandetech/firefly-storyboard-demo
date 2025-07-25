@@ -1,0 +1,31 @@
+{
+    "scenes":[
+        {
+            "scene": "Scene 1",
+            "narration": "This is the narration for scene 1.",
+            "time": "5s",
+            "theme": "Theme 1",
+            "text": "This is the text for scene 1.",
+            "visual": "This is the first scene.",
+            "imageUrl": "https://example.com/image1.jpg"
+        },
+        {
+            "scene": "Scene 2",
+            "narration": "This is the narration for scene 2.",
+            "time": "10s",
+            "theme": "Theme 2",
+            "text": "This is the text for scene 2.",
+            "visual": "This is the second scene.",
+            "imageUrl": "https://example.com/image2.jpg"
+        },
+        {
+            "scene": "Scene 3",
+            "narration": "This is the narration for scene 3.",
+            "time": "15s",
+            "theme": "Theme 3",
+            "text": "This is the text for scene 3.",
+            "visual": "This is the third scene.",
+            "imageUrl": "https://example.com/image3.jpg"
+        }
+    ]
+}
